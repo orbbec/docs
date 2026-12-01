@@ -48,7 +48,7 @@
         const box = document.createElement('div');
         box.style.cssText = 'margin:6px 0 0 0;font-size:0.92em;line-height:1.9;';
         // 每个小节做成一个可点击链接，拼上小节锚点
-        box.innerHTML = '命中小节：' + hits.map(h =>
+        box.innerHTML = 'Matching sections: ' + hits.map(h =>
           '<a href="' + escapeHtml(url.href + '#' + h.id) +
           '" style="color:#2980b9;text-decoration:none;">' + escapeHtml(h.title) + '</a>'
         ).join(' ｜ ');
