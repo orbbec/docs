@@ -131,7 +131,7 @@ html_theme_options = {
 
 
 # # 添加自定义的 JavaScript 文件
-# html_js_files = ["theme.js"]
+html_js_files = ["search_scroll.js", "search_hits.js"]
 
 
 # #不需要添加_static目录，加了会不起作用
@@ -202,3 +202,5 @@ def setup(app):
             'auto_toc_tree_section': 'Contents',
             }, True)
     app.add_transform(AutoStructify)
+# 中文搜索自定义词典：让 jieba 在建立索引时保留专业词整体，避免被切碎（用绝对路径，避免依赖构建时的工作目录）
+html_search_options = {'type': 'zh', 'dict': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'search_userdict.txt')}

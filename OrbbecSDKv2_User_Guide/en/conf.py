@@ -131,7 +131,7 @@ html_theme_options = {
 
 
 # # 添加自定义的 JavaScript 文件
-# html_js_files = ["theme.js"]
+html_js_files = ["search_scroll.js", "search_hits.js"]
 
 
 # #不需要添加_static目录，加了会不起作用

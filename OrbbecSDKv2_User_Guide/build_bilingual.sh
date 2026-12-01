@@ -11,7 +11,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 虚拟环境放在用户主目录，不在仓库内，避免污染 git 工作区
 VENV_DIR="$HOME/.orbbec_docs_venv"
-VENV_PY="$VENV_DIR/bin/python"
+# Windows(Git Bash) 下 venv 的解释器在 Scripts/python.exe，Linux/macOS 在 bin/python
+if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
+    VENV_PY="$VENV_DIR/Scripts/python.exe"
+else
+    VENV_PY="$VENV_DIR/bin/python"
+fi
 
 echo "[1/4] 检查 Python 3 ..."
 if ! command -v python3 >/dev/null 2>&1; then
@@ -42,6 +47,43 @@ SITE_DIR="$SCRIPT_DIR/site"
 
 # 外层总入口默认跳到英文站（要改成中文站，把下面的 en 改成 zh）
 DEFAULT_LANG="${DEFAULT_LANG:-en}"
+
+# 3.19 数采文档：内容唯一存放在 OrbbecSDKv2_DataAcquisition_User_Guide。
+# 构建前临时把 3.19 的 md 追加到 ApplicationGuide.md 末尾（作为第三章最后一节），
+# 构建结束后由 trap 还原 ApplicationGuide.md，保证 User_Guide 的源文件里不留 3.19 内容。
+EGO_DOC_DIR="$SCRIPT_DIR/../OrbbecSDKv2_DataAcquisition_User_Guide"
+BACKUP_DIR=$(mktemp -d)
+
+append_319() {
+    echo "把 3.19 数采文档临时并入 ApplicationGuide.md ($EGO_DOC_DIR) ..."
+    for LANG_DIR in en zh; do
+        SRC_MD="$EGO_DOC_DIR/$LANG_DIR/3_19_DataAcquisition.md"
+        GUIDE="$SCRIPT_DIR/$LANG_DIR/source/3_Application_Guide/ApplicationGuide.md"
+        if [ ! -f "$SRC_MD" ]; then
+            echo "  警告：未找到 $SRC_MD，跳过。"
+            continue
+        fi
+        if [ ! -f "$GUIDE" ]; then
+            echo "  警告：未找到 $GUIDE，跳过。"
+            continue
+        fi
+        cp "$GUIDE" "$BACKUP_DIR/$LANG_DIR.md"
+        printf '\n\n' >> "$GUIDE"
+        cat "$SRC_MD" >> "$GUIDE"
+        echo "  已并入 $LANG_DIR/ApplicationGuide.md 末尾"
+    done
+}
+
+restore_319() {
+    for LANG_DIR in en zh; do
+        BAK="$BACKUP_DIR/$LANG_DIR.md"
+        GUIDE="$SCRIPT_DIR/$LANG_DIR/source/3_Application_Guide/ApplicationGuide.md"
+        [ -f "$BAK" ] && cp "$BAK" "$GUIDE"
+    done
+    rm -rf "$BACKUP_DIR"
+}
+trap restore_319 EXIT
+append_319
 
 echo "[4/4] 构建中文站(zh)与英文站(en) 到 $SITE_DIR ..."
 # 先清空旧产物，避免上次构建残留（与 ROS2 build_versions.py 的 prepare_site_dir 一致）

@@ -18,3 +18,5 @@ sphinx-multiversion
 sphinx-rtd-theme
 sphinx-tabs
 sphinxcontrib-mermaid
+# Chinese full-text search segmentation (enables Chinese terms in search index)
+jieba
