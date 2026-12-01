@@ -2145,7 +2145,7 @@ The following three log output methods are independent and setting one will not 
 
 ## Set the log level
 
-```
+```c++
 typedef enum {
     OB_LOG_SEVERITY_DEBUG, /**< debug */
     OB_LOG_SEVERITY_INFO,  /**< information */
@@ -2155,7 +2155,7 @@ typedef enum {
     OB_LOG_SEVERITY_OFF    /**< off (close LOG) */
 } OBLogSeverity
 ```
-```
+```c++
 ob::Context  context;
 // Set the error level of Log output.
 context.setLoggerSeverity(OB_LOG_SEVERITY_DEBUG);
@@ -2168,7 +2168,7 @@ If the setLoggerSeverity function is called first to set the log level, and late
 
 
 ## Set the Log Output to the Console
-```
+```c++
 ob::Context  context;
 // Set the Log output to the terminal console.
 context.setLoggerToConsole(OB_LOG_SEVERITY_DEBUG);
@@ -2177,7 +2177,7 @@ Note: Only the log level output to the console is affected.
 
 
 ## Set Log Output to File
-```
+```c++
 ob::Context  context;
 // Set Log output to file
 context.setLoggerToFile(OB_LOG_SEVERITY_DEBUG, "Log/Custom/");
@@ -2186,7 +2186,7 @@ context.setLoggerToFile(OB_LOG_SEVERITY_DEBUG, "Log/Custom/");
 Note: Only the log level of the output file is affected.
 
 ## Set the Log Callback Output
-```
+```c++
     context.setLoggerToCallback(OB_LOG_SEVERITY_DEBUG,
                                      [](OBLogSeverity severity, const char *logMsg) { std::cout << "[CallbackMessage][Level:" << severity << "]" << logMsg; });
 ```
@@ -2196,7 +2196,7 @@ Note: Only the log level output to the callback function is affected.
 ## Modify Log level in configuration file 
 
 The following describes Orbbec SDK configuration file (OrbbecSDKConfig.xml).
-```
+```c++
     <Log>
         <!-- Log output level, int type, optional values: 0-DEBUG, 1-INFO, 2-WARN, 3-ERROR, 4-FATAL,
         5-OFF -->

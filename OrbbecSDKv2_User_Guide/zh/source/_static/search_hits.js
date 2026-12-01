@@ -39,7 +39,6 @@
 
     const url = new URL(link.href, location.href);
     url.hash = '';                       // 去掉锚点，取整个页面
-	url.search = '';   // 去掉 ?highlight=xxx，正文页就不会产生高亮，也就不会触发抢滚动
     fetch(url.href)
       .then(r => r.text())
       .then(html => {
