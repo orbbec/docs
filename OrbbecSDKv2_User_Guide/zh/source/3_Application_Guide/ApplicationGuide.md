@@ -324,7 +324,7 @@ D2C 要求同时启用深度流和彩色流，本节介绍硬件 D2C 和软件 D
 
 硬件 D2C 的关键接口是通过 ob::Config 将 D2C 模式设置为硬件模式，以启用硬件 D2C 功能。
 
-```
+```c++
 config->setAlignMode(ALIGN_D2C_HW_MODE)
 ```
 
@@ -373,7 +373,7 @@ pipe.stop();
 软件 D2C 可采用同步或异步两种方式，下文介绍异步方式。它通过 ob::Align 滤波器实现：获取帧集后，通过 pushFrame 方法将其推入 ob::Align，处理后的 D2C 帧集再通过回调异步返回。
 
 - 核心接口
-```
+```c++
 auto depth2colorAlign = std::make_shared <ob::Align>(OB_STREAM_COLOR);
 ```
 
@@ -436,7 +436,7 @@ pipe.stop();
 
 软件 C2D 可采用同步或异步两种方式，下文介绍异步方式。它通过 ob::Align 滤波器实现：获取帧集后，通过 pushFrame 方法将其推入 ob::Align，处理完成后由 ob::Align 的回调返回软件 C2D 生成的帧集。
 **核心接口**
-```
+```c++
 auto color2depthAlign = std::make_shared<ob::Align>(OB_STREAM_DEPTH);
 ```
 工作流程如下图：
@@ -995,7 +995,7 @@ device->reboot();
 - 为固件升级进度定义一个回调函数。
 
 您可以定义一个回调函数，以获取固件升级进度。每当设备更新其进度时，都会调用该回调函数。
-```
+```c++
     void presetUpdateCallback(OBFwUpdateState state, const char *message, uint8_t percent) {
         // 此处展示更新状态和信息。
     }
@@ -1004,7 +1004,7 @@ device->reboot();
 - 更新可选的深度预设。
 
 选择设备后，通过调用 updateOptionalDepthPresets 函数并传入指定的回调，即可更新该设备的预设。
-```
+```c++
     device->updateOptionalDepthPresets(filePaths, count, presetUpdateCallback);
 ```
 
@@ -1387,7 +1387,7 @@ device->switchDepthWorkMode((*depthModeList)[0].name);
 
   硬件 D2D 是指在设备内部实现视差转深度转换。在调用该函数之前，需要检查是否支持该接口属性。
 
-```
+```c++
 if(device->isPropertySupported(OB_PROP_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WRITE)) {
     // 参数：true 表示启用硬件 D2D，false 表示关闭硬件 D2D。
     device->setBoolProperty(OB_PROP_DISPARITY_TO_DEPTH_BOOL, true);
@@ -1398,7 +1398,7 @@ if(device->isPropertySupported(OB_PROP_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WR
 
 软件 D2D 是指在 SDK 内部实现视差转深度转换。除 Femto Mega 和 Femto Bolt 等 TOF 设备外，所有传感器设备均支持软件 D2D。在调用该函数之前，需要检查是否支持该接口属性。
 
-```
+```c++
 if(device->isPropertySupported(OB_PROP_SDK_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WRITE)) {
 // 参数：true 表示启用软件 D2D，false 表示关闭软件 D2D。
     device->setBoolProperty(OB_PROP_SDK_DISPARITY_TO_DEPTH_BOOL, true);
@@ -1470,7 +1470,7 @@ if(device->isPropertySupported(OB_PROP_IR_MIRROR_BOOL, OB_PERMISSION_READ)) {
 
 IR 翻转是指沿 X 轴上下翻转 IR 图像，即交换图像的上下部分。
 
-```
+```c++
     if(device->isPropertySupported(OB_PROP_IR_FLIP_BOOL, OB_PERMISSION_WRITE)) {
        // true：IR 图像上下翻转；false：不翻转。
     device->setBoolProperty(OB_PROP_IR_FLIP_BOOL,true);
@@ -1481,7 +1481,7 @@ IR 翻转是指沿 X 轴上下翻转 IR 图像，即交换图像的上下部分�
 
 IR 旋转角度可设置为 0、90、180 和 270 度。默认旋转角度为 0 度。
 
-```
+```c++
 // 旋转参数。
 Typedef enum {
     OB_ROTATE_DEGREE_0   = 0,    ///< 旋转 0 度
@@ -2143,7 +2143,7 @@ input select item: 1
 
 ## 设置日志级别
 
-```
+```c++
 typedef enum {
     OB_LOG_SEVERITY_DEBUG, /**< 调试 */
     OB_LOG_SEVERITY_INFO,  /**< 信息 */
@@ -2153,7 +2153,7 @@ typedef enum {
     OB_LOG_SEVERITY_OFF    /**< 关闭（不输出日志） */
 } OBLogSeverity
 ```
-```
+```c++
 ob::Context  context;
 // 设置日志输出的日志级别。
 context.setLoggerSeverity(OB_LOG_SEVERITY_DEBUG);
@@ -2166,7 +2166,7 @@ context.setLoggerSeverity(OB_LOG_SEVERITY_DEBUG);
 
 
 ## 将日志输出到控制台
-```
+```c++
 ob::Context  context;
 // 将日志输出到终端控制台。
 context.setLoggerToConsole(OB_LOG_SEVERITY_DEBUG);
@@ -2175,7 +2175,7 @@ context.setLoggerToConsole(OB_LOG_SEVERITY_DEBUG);
 
 
 ## 将日志输出到文件
-```
+```c++
 ob::Context  context;
 // 将日志输出到文件。
 context.setLoggerToFile(OB_LOG_SEVERITY_DEBUG, "Log/Custom/");
@@ -2184,7 +2184,7 @@ context.setLoggerToFile(OB_LOG_SEVERITY_DEBUG, "Log/Custom/");
 注意：仅影响输出文件的日志级别。
 
 ## 设置日志回调输出
-```
+```c++
     context.setLoggerToCallback(OB_LOG_SEVERITY_DEBUG,
                                      [](OBLogSeverity severity, const char *logMsg) { std::cout << "[CallbackMessage][Level:" << severity << "]" << logMsg; });
 ```
@@ -2194,7 +2194,7 @@ context.setLoggerToFile(OB_LOG_SEVERITY_DEBUG, "Log/Custom/");
 ## 修改配置文件中的日志级别
 
 下面介绍 Orbbec SDK 配置文件（OrbbecSDKConfig.xml）。
-```
+```xml
     <Log>
         <!-- 日志输出级别，int 类型，可选值：0-DEBUG、1-INFO、2-WARN、3-ERROR、4-FATAL、
         5-OFF -->

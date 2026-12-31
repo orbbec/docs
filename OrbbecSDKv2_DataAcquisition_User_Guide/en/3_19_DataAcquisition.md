@@ -67,6 +67,17 @@ dataAcquisitionDevice->setTimeSyncMode(OB_TIME_SYNC_MODE_TSF);
 auto mode = dataAcquisitionDevice->getTimeSyncMode();
 ```
 
+## IMU-Camera Time Shift Alignment Mode
+
+Sets or reads the time shift alignment mode between the IMU and the camera. The property is readable and writable; the supported values depend on the device.
+
+```c++
+// Read the current alignment mode
+auto mode = dataAcquisitionDevice->getIntProperty(OB_PROP_IMU_CAMERA_TIME_SHIFT_ALIGN_MODE_INT);
+// Set the IMU-camera time shift alignment mode (mode is a value supported by the device)
+dataAcquisitionDevice->setIntProperty(OB_PROP_IMU_CAMERA_TIME_SHIFT_ALIGN_MODE_INT, mode);
+```
+
 ## Set Scheduled Exposure Time
 
 Schedules exposure at a future absolute UTC time. The parameter is the number of microseconds since 1970-01-01T00:00:00Z.
@@ -76,6 +87,20 @@ Schedules exposure at a future absolute UTC time. The parameter is the number of
 uint64_t exposureTimeUs = 1700000001000000ULL;
 dataAcquisitionDevice->setScheduledExposureTime(exposureTimeUs);
 ```
+
+## Set Scheduled I-Frame Request Time
+
+Schedules an I-frame request at a future absolute UTC time. The parameter is the number of microseconds since 1970-01-01T00:00:00Z.
+
+```c++
+// Set the scheduled I-frame request time in Unix epoch microseconds
+uint64_t requestTimeUs = 1700000001000000ULL;
+dataAcquisitionDevice->setScheduledIFrameRequestTime(requestTimeUs);
+```
+
+
+
+
 
 ## Obtain UTC-TSF Anchor
 
@@ -124,6 +149,15 @@ if(dataAcquisitionDevice->isPropertySupported(OB_STRUCT_MULTI_DEVICE_SYNC_CONFIG
 }
 ```
 
+## Notify Slave Devices to Start Firmware Upgrade
+
+Notifies slave devices to start firmware upgrade. The property is write only; set it to `true` to trigger the notification.
+
+```c++
+// Notify slave devices to start firmware upgrade
+dataAcquisitionDevice->setBoolProperty(OB_PROP_MASTER_DEVICE_NOTIFY_SLAVE_UPGRADE_BOOL, true);
+```
+
 ## Audio Playback
 
 Plays a WAV file through the Ego device speaker. The WAV file must be PCM, mono, 16-bit little-endian, and sampled at 16000 Hz. The call blocks until playback finishes or stopAudioPlayback() is called from another thread. The playback volume is expressed in dB, and its valid range depends on the device model and firmware version.
@@ -148,6 +182,21 @@ dataAcquisitionDevice->setFwRecordingAudioEnabled(true);
 bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 ```
 
+## Depth Recording Switch
+
+Sets or reads the depth recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is `false`, the host application must omit depth frames from its local recording.
+
+```c++
+// Enable depth recording
+dataAcquisitionDevice->setFwRecordingDepthEnabled(true);
+// Read the depth recording switch
+bool enabled = dataAcquisitionDevice->isFwRecordingDepthEnabled();
+```
+
+
+
+
+
 ## Device Audio Output Switch
 
 Enables or disables device audio output. The property is readable and writable.
@@ -159,38 +208,9 @@ dataAcquisitionDevice->setBoolProperty(OB_PROP_DEVICE_AUDIO_OUTPUT_ENABLE_BOOL, 
 auto enabled = dataAcquisitionDevice->getBoolProperty(OB_PROP_DEVICE_AUDIO_OUTPUT_ENABLE_BOOL);
 ```
 
-## Quality Report Export Switch
-
-Starts or stops quality report export. The callback runs on an SDK worker thread; pointers are valid only during the callback. Do not throw exceptions or call device APIs from it. Call stop before starting another export on the same device handle. Stop may wait for device I/O.
-
-```c++
-typedef enum ob_quality_report_packet_state {
-    OB_QUALITY_REPORT_PACKET_BEGIN = 0,
-    OB_QUALITY_REPORT_PACKET_DATA = 1,
-    OB_QUALITY_REPORT_PACKET_END = 2,
-    OB_QUALITY_REPORT_PACKET_DONE = 3,
-    OB_QUALITY_REPORT_PACKET_ERROR = 4
-} ob_quality_report_packet_state;
-
-/**
- * @brief Receive a report packet or batch result on the SDK worker thread.
- * @details Pointers remain valid only for the callback. Do not throw or call device APIs from the callback.
- *          DONE confirms the whole batch, including an empty batch. ERROR carries a message in detail.
- */
-typedef void (*ob_quality_report_packet_callback)(const char *file_name, ob_quality_report_packet_state state,
-                                                  const uint8_t *data, uint32_t data_size, const char *detail, void *user_data);
-
-// Define the quality report callback
-ob_quality_report_packet_callback callback = onQualityReportPacket;
-// Start quality report export
-dataAcquisitionDevice->startQualityReportExport(callback);
-// Stop quality report export
-dataAcquisitionDevice->stopQualityReportExport();
-```
-
 ## Quality Inspection Switch
 
-Enables or disables generation of quality inspection reports on the device. Note: this property controls report generation and is different from the "Quality Report Export Switch" that uses the `startQualityReportExport()` callback interface.
+Enables or disables generation of quality inspection reports on the device.
 
 ```c++
 // Enable quality inspection report generation
@@ -212,20 +232,11 @@ auto destination = dataAcquisitionDevice->getIntProperty(OB_PROP_RECORDING_DESTI
 
 ## Recording Action
 
-Executes an action for the selected recording destination. 0 stops and 1 starts; the property is write-only. For the SD card destination this starts or stops recording on the device; for the host destination it plays the device "start recording" or "stop recording" voice prompt. Set the recording destination before setting this property.
+Executes an action for the selected recording destination. 0 stops and 1 starts; the property is write-only. For the SD card destination this starts or stops recording on the device; for the host destination it plays the device "start recording" or "stop recording" voice prompt. Set the recording destination before setting this property. Starting device-side recording is rejected when the destination is the SD card and a stereo EGO device is in 60 fps preview.
 
 ```c++
 // Start recording
 dataAcquisitionDevice->setIntProperty(OB_PROP_RECORDING_ACTION_INT, OB_RECORDING_ACTION_START);
-```
-
-## Recording Prompt
-
-`OB_PROP_RECORDING_PROMPT_INT` is a compatibility alias of `OB_PROP_RECORDING_ACTION_INT`, and `OBRecordingPrompt` is equivalent to `OBRecordingAction`. Use it the same way as the recording action: 0 stops and 1 starts the prompt. Set the recording destination before setting this property.
-
-```c++
-// Play the start-recording prompt
-dataAcquisitionDevice->setIntProperty(OB_PROP_RECORDING_PROMPT_INT, OB_RECORDING_PROMPT_START);
 ```
 
 ## Firmware Recording Format
@@ -263,7 +274,7 @@ auto directory = dataAcquisitionDevice->getFwRecordingDirectory();
 
 ## Recording File Name
 
-Sets or reads the file name used for firmware SD card recordings. The file name is a UTF-8 string and cannot be changed while recording is active.
+Sets or reads the file name used for firmware SD card recordings. The file name is a UTF-8 string and cannot be changed while recording is active. Passing an empty string restores the firmware default file name. The maximum length is 480 bytes, or 64 bytes over BLE.
 
 ```c++
 // Set the recording file name
@@ -271,6 +282,21 @@ dataAcquisitionDevice->setFwRecordingFileName("session_001.mp4");
 // Read the recording file name
 auto fileName = dataAcquisitionDevice->getFwRecordingFileName();
 ```
+
+## SD Card Unified Recording Storage Switch
+
+Enables or disables unified storage of device-side SD-card recording files. The property is readable and writable.
+
+```c++
+// Enable unified storage of SD-card recording files
+dataAcquisitionDevice->setBoolProperty(OB_PROP_SD_CARD_RECORDING_UNIFIED_STORAGE_ENABLE_BOOL, true);
+// Read the current state
+auto enabled = dataAcquisitionDevice->getBoolProperty(OB_PROP_SD_CARD_RECORDING_UNIFIED_STORAGE_ENABLE_BOOL);
+```
+
+
+
+
 
 ## Recording Encryption Switch
 
@@ -378,6 +404,32 @@ dataAcquisitionDevice->setEgoRecordingResultCallback(
 dataAcquisitionDevice->clearEgoRecordingResultCallback();
 ```
 
+## Obtain Converted Calibration YAML
+
+Reads the converted camera calibration YAML (`OB_RAW_DATA_CONVERTED_CAMERA_CALIB_YAML`, 4078) or IMU calibration YAML (`OB_RAW_DATA_CONVERTED_IMU_CALIB_YAML`, 4079) for data acquisition. Both are read-only properties that return the raw YAML bytes; the application can save the returned data directly to a file.
+
+```c++
+// Read the converted calibration YAML (read-only properties: camera 4078, IMU 4079)
+// The example below uses the camera property; replace it with OB_RAW_DATA_CONVERTED_IMU_CALIB_YAML to read the IMU calibration YAML
+std::vector<uint8_t> yaml;
+dataAcquisitionDevice->getRawData(
+    OB_RAW_DATA_CONVERTED_CAMERA_CALIB_YAML,
+    [&](OBDataTranState state, OBDataChunk *chunk) {
+        if(static_cast<int>(state) < 0) {
+            return;
+        }
+        if(state == DATA_TRAN_STAT_TRANSFERRING && chunk != nullptr && chunk->data != nullptr) {
+            if(chunk->fullDataSize > yaml.size()) {
+                yaml.resize(chunk->fullDataSize);
+            }
+            if(static_cast<uint64_t>(chunk->offset) + chunk->size <= yaml.size()) {
+                std::copy(chunk->data, chunk->data + chunk->size, yaml.begin() + chunk->offset);
+            }
+        }
+    });
+// Save the yaml bytes directly to a file
+```
+
 ## Obtain File Information
 
 Queries a file or directory at the specified path on the device SD card. If the path does not exist, `exists` is `false` and no exception is thrown.
@@ -469,7 +521,7 @@ dataAcquisitionDevice->setSdcardUploadTaskListCallback(nullptr);
 
 ## Bluetooth Pairing
 
-Gets the device's Bluetooth pairing information, or clears all pairing records. Bluetooth names are not null-terminated; use `paired_device_count` and each device's `name_length` to read valid records.
+Gets the device's Bluetooth pairing information, or clears all pairing records. Bluetooth names are not null-terminated; use `paired_device_count` and each device's `name_length` to read valid records. The maximum number of paired device records is defined by `OB_BLUETOOTH_PAIRED_DEVICE_MAX_COUNT`.
 
 ```c++
 /**

@@ -33,7 +33,7 @@ On Linux (x64/ARM64), the log path is as follows:
 ![image](../Images/windows_sdk_level.png)
 
 - To enable firmware logging, set DefaultHeartBeat to 1 in the corresponding device section. Example for Gemini 335Le:
-```
+```xml
     <Gemini335Le>
         <!-- Whether to enable heartbeat by default -->
             <DefaultHeartBeat>1</DefaultHeartBeat>
@@ -52,7 +52,7 @@ On Linux (x64/ARM64), the log path is as follows:
 
 ![image](../Images/linux_log_level.png)
 - Enable firmware logging by setting DefaultHeartBeat to 1 in the device section. Example for Gemini 335Le:
-```
+```xml
     <Gemini335Le>
         <!-- Whether to enable heartbeat by default -->
             <DefaultHeartBeat>1</DefaultHeartBeat>
@@ -65,29 +65,29 @@ On Linux (x64/ARM64), the log path is as follows:
 # How to increase the usbfs memory limit
 
 Linux Computer: USB Buffer Configuration on Ubuntu: By default, Linux-based hosts allocate only 16 MB of kernel memory for USB controller operations. This allocation may be insufficient for handling high-resolution images or multiple streams and devices. To support multiple devices, the USB controller requires more memory. Follow these steps to increase the memory allocation:
-```
+```bash
 echo 128 | sudo tee /sys/module/usbcore/parameters/usbfs_memory_mb
 ```
 
 For making this change permanent:
 - Open `/etc/default/grub` file,Find and replace
-```
+```bash
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 ```
 
 with this
-```
+```bash
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash usbcore.usbfs_memory_mb=128"
 ```
 
 - Update grub
-```
+```bash
 sudo update-grub
 ```
 
 - Reboot and check
 
-```
+```bash
 cat /sys/module/usbcore/parameters/usbfs_memory_mb
 ```
 

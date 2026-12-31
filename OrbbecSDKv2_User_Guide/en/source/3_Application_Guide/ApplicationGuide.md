@@ -323,7 +323,7 @@ D2C requires both Depth and Color streams to be enabled. The following section i
 
 The key interface for hardware D2C is setting the D2C mode to hardware via ob::Config, which enables the hardware D2C functionality.
 
-```
+```c++
 config->setAlignMode(ALIGN_D2C_HW_MODE)
 ```
 
@@ -372,7 +372,7 @@ pipe.stop();
  Software D2C can be implemented using either synchronous or asynchronous methods. The following introduces the asynchronous approach.Software D2C is implemented using the ob::Align filter,After obtain the FrameSet, you push it to ob::Align via the pushFrame method. The processed D2C FrameSet is then returned asynchronously through a callback.
 
 - Core Interface
-```
+```c++
 auto depth2colorAlign = std::make_shared <ob::Align>(OB_STREAM_COLOR);
 ```
 
@@ -436,7 +436,7 @@ pipe.stop();
  Software C2D can be implemented using either synchronous or asynchronous methods. The following introduces the asynchronous approach.Software C2D is implemented using the ob::Align filter,After obtain the FrameSet, you push it to ob::Align via the pushFrame method. After processing is completed, the callback function of ob::Align returns the FrameSet resulting from software C2D.
 
 **Core Interface**
-```
+```c++
 auto color2depthAlign = std::make_shared<ob::Align>(OB_STREAM_DEPTH);
 ```
 Workflow Diagram:
@@ -997,7 +997,7 @@ To update optional depth presets, refer to [optional_depth_presets_update](https
 - Define a Callback Function for Firmware Update Progress.
 
 You can define a callback function to get the progress of the firmware update. The callback function will be called every time the device updates its progress.
-```
+```c++
     void presetUpdateCallback(OBFwUpdateState state, const char *message, uint8_t percent) {
         // show update state and message here
     }
@@ -1006,7 +1006,7 @@ You can define a callback function to get the progress of the firmware update. T
 - Update the optional depth presets.
 
 After selecting a device, update its presets by calling the updateOptionalDepthPresets function with the specified callback.
-```
+```c++
     device->updateOptionalDepthPresets(filePaths, count, presetUpdateCallback);
 ```
 
@@ -1288,7 +1288,7 @@ if(device->isPropertySupported(OB_PROP_DEPTH_MIRROR_BOOL, OB_PERMISSION_READ)) {
 
 Depth Flip means flipping the depth image up and down along the X-axis, that is, swapping the upper and lower parts of the image.
 
-```
+```c++
     if(device->isPropertySupported(OB_PROP_DEPTH_FLIP_BOOL, OB_PERMISSION_WRITE)) {
        // true: depth is flipped up and down; false: Does not flip
     device->setBoolProperty(OB_PROP_DEPTH_FLIP_BOOL,true);
@@ -1298,7 +1298,7 @@ Depth Flip means flipping the depth image up and down along the X-axis, that is,
 ## Set Depth Rotation
 
 Depth rotation can be rotated at 0, 90, 180, and 270 degrees. The default rotation is set to 0 degrees.
-```
+```c++
 // Rotation parameters
 Typedef enum {
     OB_ROTATE_DEGREE_0   = 0,    ///< Rotate 0
@@ -1389,7 +1389,7 @@ device->switchDepthWorkMode((*depthModeList)[0].name);
 
   Hardware D2D is the internal implementation of Disparity to Depth conversion within the device itself. Before invoking the function, it is necessary to check if the interface property is supported.
 
-```
+```c++
 if(device->isPropertySupported(OB_PROP_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WRITE)) {
     // Parameter: true to enable hardware D2D,false to disable hardware D2D
     device->setBoolProperty(OB_PROP_DISPARITY_TO_DEPTH_BOOL, true);
@@ -1400,7 +1400,7 @@ if(device->isPropertySupported(OB_PROP_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WR
 
 Software D2D is the internal implementation of Disparity to Depth conversion within the SDK. Software D2D is supported by all sensor device except for TOF device such as Femto Mega and Femto Bolt. Before invoking the function, it is necessary to check if the interface property is supported.
 
-```
+```c++
 if(device->isPropertySupported(OB_PROP_SDK_DISPARITY_TO_DEPTH_BOOL, OB_PERMISSION_WRITE)) {
 // Parameter: true to enable software D2D,false to disable software D2D
     device->setBoolProperty(OB_PROP_SDK_DISPARITY_TO_DEPTH_BOOL, true);
@@ -1472,7 +1472,7 @@ if(device->isPropertySupported(OB_PROP_IR_MIRROR_BOOL, OB_PERMISSION_READ)) {
 
 IR Flip means flipping the IR image up and down along the X-axis, that is, swapping the upper and lower parts of the image.
 
-```
+```c++
     if(device->isPropertySupported(OB_PROP_IR_FLIP_BOOL, OB_PERMISSION_WRITE)) {
        // true: IR is flipped up and down; false: Does not flip
     device->setBoolProperty(OB_PROP_IR_FLIP_BOOL,true);
@@ -1483,7 +1483,7 @@ IR Flip means flipping the IR image up and down along the X-axis, that is, swapp
 
 IR rotation can be rotated at 0, 90, 180, and 270 degrees. The default rotation is set to 0 degrees.
 
-```
+```c++
 // Rotation parameters
 Typedef enum {
     OB_ROTATE_DEGREE_0   = 0,    ///< Rotate 0
@@ -2196,7 +2196,7 @@ Note: Only the log level output to the callback function is affected.
 ## Modify Log level in configuration file 
 
 The following describes Orbbec SDK configuration file (OrbbecSDKConfig.xml).
-```c++
+```xml
     <Log>
         <!-- Log output level, int type, optional values: 0-DEBUG, 1-INFO, 2-WARN, 3-ERROR, 4-FATAL,
         5-OFF -->

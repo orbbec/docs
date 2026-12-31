@@ -33,7 +33,7 @@
 ![image](../Images/windows_sdk_level.png)
 
 - 要启用固件日志记录，请在对应的设备配置段中将 DefaultHeartBeat 设置为 1。以下是 Gemini 335Le 的示例：
-```
+```xml
     <Gemini335Le>
         <!-- 是否默认启用心跳 -->
             <DefaultHeartBeat>1</DefaultHeartBeat>
@@ -52,7 +52,7 @@
 
 ![image](../Images/linux_log_level.png)
 - 要启用固件日志记录，请在对应的设备配置段中将 DefaultHeartBeat 设置为 1。以下是 Gemini 335Le 的示例：
-```
+```xml
     <Gemini335Le>
         <!-- 是否默认启用心跳 -->
             <DefaultHeartBeat>1</DefaultHeartBeat>
@@ -65,29 +65,29 @@
 # 如何提高 usbfs 内存限制
 
 Linux 计算机（Ubuntu）的 USB 缓冲区配置：默认情况下，Linux 主机仅为 USB 控制器操作分配 16 MB 的内核内存。处理高分辨率图像或多个数据流和设备，当前分配量可能不足。为了支持多个设备，USB 控制器需要更多的内存。请按照以下步骤增加内存分配：
-```
+```bash
 echo 128 | sudo tee /sys/module/usbcore/parameters/usbfs_memory_mb
 ```
 
 若要使该设置永久生效：
 - 打开 `/etc/default/grub` 文件，查找并替换
-```
+```bash
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 ```
 
 使用以下内容
-```
+```bash
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash usbcore.usbfs_memory_mb=128"
 ```
 
 - 更新 grub
-```
+```bash
 sudo update-grub
 ```
 
 - 重启并检查
 
-```
+```bash
 cat /sys/module/usbcore/parameters/usbfs_memory_mb
 ```
 

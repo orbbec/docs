@@ -67,6 +67,17 @@ dataAcquisitionDevice->setTimeSyncMode(OB_TIME_SYNC_MODE_TSF);
 auto mode = dataAcquisitionDevice->getTimeSyncMode();
 ```
 
+## IMU-相机时间偏移对齐模式
+
+设置或获取 IMU 与相机之间的时间偏移对齐模式。该属性可读可写，具体取值依设备支持情况而定。
+
+```c++
+// 获取当前对齐模式。
+auto mode = dataAcquisitionDevice->getIntProperty(OB_PROP_IMU_CAMERA_TIME_SHIFT_ALIGN_MODE_INT);
+// 设置 IMU-相机时间偏移对齐模式（mode 为设备支持的对齐模式取值）。
+dataAcquisitionDevice->setIntProperty(OB_PROP_IMU_CAMERA_TIME_SHIFT_ALIGN_MODE_INT, mode);
+```
+
 ## 设置定时曝光时间
 
 设置未来的定时曝光时刻，按 Unix 纪元时间指定，单位为微秒。
@@ -76,6 +87,20 @@ auto mode = dataAcquisitionDevice->getTimeSyncMode();
 uint64_t exposureTimeUs = 1700000001000000ULL;
 dataAcquisitionDevice->setScheduledExposureTime(exposureTimeUs);
 ```
+
+## 设置定时 I 帧请求时间
+
+设置未来的定时 I 帧请求时刻，按 Unix 纪元时间指定，单位为微秒。
+
+```c++
+// 设置定时 I 帧请求时间，Unix 纪元时间，单位为微秒。
+uint64_t requestTimeUs = 1700000001000000ULL;
+dataAcquisitionDevice->setScheduledIFrameRequestTime(requestTimeUs);
+```
+
+
+
+
 
 ## 获取 UTC-TSF 时间锚点
 
@@ -124,6 +149,15 @@ if(dataAcquisitionDevice->isPropertySupported(OB_STRUCT_MULTI_DEVICE_SYNC_CONFIG
 }
 ```
 
+## 主机通知从机升级
+
+通知从设备开始固件升级。该属性只写，传入 `true` 触发通知。
+
+```c++
+// 通知从设备开始固件升级。
+dataAcquisitionDevice->setBoolProperty(OB_PROP_MASTER_DEVICE_NOTIFY_SLAVE_UPGRADE_BOOL, true);
+```
+
 ## 音频播放
 
 通过设备扬声器播放 WAV 文件。WAV 文件需为 PCM、单声道、16-bit 小端、16000 Hz。播放调用会阻塞至播放完成，也可从其他线程调用停止接口结束播放。播放音量单位为 dB，有效范围与设备型号和固件版本相关。
@@ -148,6 +182,21 @@ dataAcquisitionDevice->setFwRecordingAudioEnabled(true);
 bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 ```
 
+## 深度录制开关
+
+设置或获取设备固件录制与主机侧录制的深度开关。需在录制开始前配置。开关为 `false` 时，主机应用在本地录制中不包含深度帧。
+
+```c++
+// 开启深度录制。
+dataAcquisitionDevice->setFwRecordingDepthEnabled(true);
+// 获取深度录制开关。
+bool enabled = dataAcquisitionDevice->isFwRecordingDepthEnabled();
+```
+
+
+
+
+
 ## 设备音频输出开关
 
 开启或关闭设备端音频输出。该属性可读可写。
@@ -159,38 +208,9 @@ dataAcquisitionDevice->setBoolProperty(OB_PROP_DEVICE_AUDIO_OUTPUT_ENABLE_BOOL, 
 auto enabled = dataAcquisitionDevice->getBoolProperty(OB_PROP_DEVICE_AUDIO_OUTPUT_ENABLE_BOOL);
 ```
 
-## 质量报告导出开关
-
-用于启动或停止质量报告导出。回调在 SDK 工作线程触发，参数仅在回调期间有效，请勿在回调中调用设备 API。在同一个设备句柄上启动新的导出前，须先停止当前导出；停止时可能阻塞，因为要等待设备 I/O（设备与主机间的数据读写）结束。
-
-```c++
-typedef enum ob_quality_report_packet_state {
-    OB_QUALITY_REPORT_PACKET_BEGIN = 0,
-    OB_QUALITY_REPORT_PACKET_DATA = 1,
-    OB_QUALITY_REPORT_PACKET_END = 2,
-    OB_QUALITY_REPORT_PACKET_DONE = 3,
-    OB_QUALITY_REPORT_PACKET_ERROR = 4
-} ob_quality_report_packet_state;
-
-/**
- * @brief 在 SDK 工作线程接收报告包或批次结果。
- * @details 指针仅在回调期间有效。请勿在回调中抛出异常或调用设备 API。
- *          DONE 确认整个批次，包括空批次。ERROR 在 detail 中携带消息。
- */
-typedef void (*ob_quality_report_packet_callback)(const char *file_name, ob_quality_report_packet_state state,
-                                                  const uint8_t *data, uint32_t data_size, const char *detail, void *user_data);
-
-// 定义质量报告回调。
-ob_quality_report_packet_callback callback = onQualityReportPacket;
-// 启动质量报告导出。
-dataAcquisitionDevice->startQualityReportExport(callback);
-// 停止质量报告导出。
-dataAcquisitionDevice->stopQualityReportExport();
-```
-
 ## 质量检查报告开关
 
-开启或关闭设备端质量检查报告的生成。注意：本属性控制报告生成开关，与前文“质量报告导出开关”使用的 `startQualityReportExport()` 回调接口不同。
+开启或关闭设备端质量检查报告的生成。
 
 ```c++
 // 开启质量检查报告生成。
@@ -212,20 +232,11 @@ auto destination = dataAcquisitionDevice->getIntProperty(OB_PROP_RECORDING_DESTI
 
 ## 录制动作
 
-对已选定的录制目标执行动作。0 为停止，1 为启动；该属性只写。目标为 SD 卡时启动或停止设备端录制；目标为主机时播放设备“开始录制”或“停止录制”语音提示。设置本属性前必须先设置录制目标。
+对已选定的录制目标执行动作。0 为停止，1 为启动；该属性只写。目标为 SD 卡时启动或停止设备端录制；目标为主机时播放设备“开始录制”或“停止录制”语音提示。设置本属性前必须先设置录制目标。当目标为 SD 卡且立体 EGO 设备处于 60 fps 预览状态时，无法启动设备端录制。
 
 ```c++
 // 启动录制。
 dataAcquisitionDevice->setIntProperty(OB_PROP_RECORDING_ACTION_INT, OB_RECORDING_ACTION_START);
-```
-
-## 录制提示
-
-`OB_PROP_RECORDING_PROMPT_INT` 是 `OB_PROP_RECORDING_ACTION_INT` 的兼容别名，`OBRecordingPrompt` 等同于 `OBRecordingAction`。调用方式与“录制动作”相同：0 为停止提示，1 为启动提示；设置前同样需要先选定录制目标。
-
-```c++
-// 播放启动录制提示。
-dataAcquisitionDevice->setIntProperty(OB_PROP_RECORDING_PROMPT_INT, OB_RECORDING_PROMPT_START);
 ```
 
 ## 固件录制格式
@@ -263,7 +274,7 @@ auto directory = dataAcquisitionDevice->getFwRecordingDirectory();
 
 ## 录制文件名
 
-设置或获取固件录制使用的文件名。文件名为 UTF-8 字符串，录制进行中时不能修改。
+设置或获取固件录制使用的文件名。文件名为 UTF-8 字符串，录制进行中时不能修改；传入空字符串可恢复固件默认文件名。文件名长度上限为 480 字节，BLE 通道下为 64 字节。
 
 ```c++
 // 设置录制文件名。
@@ -271,6 +282,21 @@ dataAcquisitionDevice->setFwRecordingFileName("session_001.mp4");
 // 获取录制文件名。
 auto fileName = dataAcquisitionDevice->getFwRecordingFileName();
 ```
+
+## SD 卡录制统一存储开关
+
+开启或关闭设备端 SD 卡录制文件的统一存储。该属性可读可写。
+
+```c++
+// 开启 SD 卡录制文件统一存储。
+dataAcquisitionDevice->setBoolProperty(OB_PROP_SD_CARD_RECORDING_UNIFIED_STORAGE_ENABLE_BOOL, true);
+// 获取当前开关状态。
+auto enabled = dataAcquisitionDevice->getBoolProperty(OB_PROP_SD_CARD_RECORDING_UNIFIED_STORAGE_ENABLE_BOOL);
+```
+
+
+
+
 
 ## 录制加密开关
 
@@ -378,6 +404,32 @@ dataAcquisitionDevice->setEgoRecordingResultCallback(
 dataAcquisitionDevice->clearEgoRecordingResultCallback();
 ```
 
+## 获取数采标定 YAML
+
+读取数采转换后的相机标定 YAML（`OB_RAW_DATA_CONVERTED_CAMERA_CALIB_YAML`，4078）或 IMU 标定 YAML（`OB_RAW_DATA_CONVERTED_IMU_CALIB_YAML`，4079）。两者均为只读属性，返回原始 YAML 字节内容，应用层可直接保存为文件。
+
+```c++
+// 读取转换后的标定 YAML（只读属性 4078 相机、4079 IMU）。
+// 以下以相机标定为例；读取 IMU 标定时将属性替换为 OB_RAW_DATA_CONVERTED_IMU_CALIB_YAML。
+std::vector<uint8_t> yaml;
+dataAcquisitionDevice->getRawData(
+    OB_RAW_DATA_CONVERTED_CAMERA_CALIB_YAML,
+    [&](OBDataTranState state, OBDataChunk *chunk) {
+        if(static_cast<int>(state) < 0) {
+            return;
+        }
+        if(state == DATA_TRAN_STAT_TRANSFERRING && chunk != nullptr && chunk->data != nullptr) {
+            if(chunk->fullDataSize > yaml.size()) {
+                yaml.resize(chunk->fullDataSize);
+            }
+            if(static_cast<uint64_t>(chunk->offset) + chunk->size <= yaml.size()) {
+                std::copy(chunk->data, chunk->data + chunk->size, yaml.begin() + chunk->offset);
+            }
+        }
+    });
+// 将 yaml 的内容直接保存为文件。
+```
+
 ## 获取文件信息
 
 查询设备 SD 卡指定路径的文件或目录信息。路径不存在时 `exists` 为 `false`，不抛异常。
@@ -469,7 +521,7 @@ dataAcquisitionDevice->setSdcardUploadTaskListCallback(nullptr);
 
 ## 蓝牙配对
 
-读取设备已保存的蓝牙配对信息，或清除全部配对记录。蓝牙名称不以空字符结尾，需结合 `paired_device_count` 确定有效记录数，并根据各设备的 `name_length` 确定名称的有效字节数。
+读取设备已保存的蓝牙配对信息，或清除全部配对记录。蓝牙名称不以空字符结尾，需结合 `paired_device_count` 确定有效记录数，并根据各设备的 `name_length` 确定名称的有效字节数。配对记录数量上限由 `OB_BLUETOOTH_PAIRED_DEVICE_MAX_COUNT` 定义。
 
 ```c++
 /**
