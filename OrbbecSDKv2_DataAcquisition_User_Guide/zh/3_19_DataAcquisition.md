@@ -113,7 +113,7 @@ OBUtcTsfAnchor anchor = dataAcquisitionDevice->getUtcTsfAnchor();
 
 ## NTP 服务器地址
 
-设置或获取设备使用的 NTP 服务器 IP 地址，仅支持 IPv4 或 IPv6 地址，不支持域名。
+设置或获取设备使用的 NTP 服务器 IP 地址，仅支持 IPv4 地址，不支持域名。
 
 ```c++
 // 设置 NTP 服务器 IP 地址。
@@ -184,7 +184,7 @@ bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 
 ## 深度录制开关
 
-设置或获取设备固件录制与主机侧录制的深度开关。需在录制开始前配置。开关为 `false` 时，主机应用或者设备端SD卡中录制不包含深度帧。
+设置或获取设备固件录制与主机侧录制的深度开关。需在录制开始前配置。开关为 `false` 时，主机应用或者设备端SD卡中录制不包含深度数据流。
 
 ```c++
 // 开启深度录制。
@@ -274,7 +274,7 @@ auto directory = dataAcquisitionDevice->getFwRecordingDirectory();
 
 ## 录制文件名
 
-设置或获取固件录制使用的文件名。文件名为 UTF-8 字符串，录制进行中时不能修改；传入空字符串可恢复固件默认文件名。文件名长度上限为 480 字节，BLE 通道下为 64 字节。
+设置或获取固件录制使用的文件名。文件名为 UTF-8 字符串，录制进行中时不能修改；传入空字符串可恢复固件默认文件名。文件名长度上限为 64 字节。
 
 ```c++
 // 设置录制文件名。

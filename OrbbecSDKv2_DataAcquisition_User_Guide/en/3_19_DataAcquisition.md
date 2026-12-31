@@ -113,7 +113,7 @@ OBUtcTsfAnchor anchor = dataAcquisitionDevice->getUtcTsfAnchor();
 
 ## NTP Server Address
 
-Sets or reads the NTP server IP address used by the device. Only IPv4 or IPv6 address literals are supported; hostnames are not supported.
+Sets or reads the NTP server IP address used by the device. Only IPv4 address literals are supported; hostnames are not supported.
 
 ```c++
 // Set the NTP server IP address
@@ -184,8 +184,7 @@ bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 
 ## Depth Recording Switch
 
-Sets or reads the depth recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is false, neither the host application's local recording nor the device's SD card recording includes depth frames.
-
+Sets or reads the depth recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is false, neither the host application's local recording nor the device's SD card recording includes the depth data stream.
 ```c++
 // Enable depth recording
 dataAcquisitionDevice->setFwRecordingDepthEnabled(true);
@@ -274,7 +273,7 @@ auto directory = dataAcquisitionDevice->getFwRecordingDirectory();
 
 ## Recording File Name
 
-Sets or reads the file name used for firmware SD card recordings. The file name is a UTF-8 string and cannot be changed while recording is active. Passing an empty string restores the firmware default file name. The maximum length is 480 bytes, or 64 bytes over BLE.
+Sets or reads the file name used for firmware SD card recordings. The file name is a UTF-8 string and cannot be changed while recording is active. Passing an empty string restores the firmware default file name. The maximum file name length is 64 bytes.
 
 ```c++
 // Set the recording file name
