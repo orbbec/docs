@@ -48,7 +48,7 @@ dataAcquisitionDevice->syncDeviceExternalTime(externalTimeUs);
 
 ## Time Sync Mode
 
-Sets or reads the device time synchronization mode. Available modes are BLE PPS, USB PPS, and TSF.
+Sets or reads the device time synchronization mode. Available modes are BLE+PPS, USB+PPS, and TSF.
 
 ```c++
 // The time sync modes are defined as follows.
@@ -56,7 +56,7 @@ Sets or reads the device time synchronization mode. Available modes are BLE PPS,
  * @brief Device time synchronization source.
  */
 typedef enum {
-    OB_TIME_SYNC_MODE_BLE_PPS = 1, /**< Bluetooth Low Energy and PPS. */
+    OB_TIME_SYNC_MODE_BLE_PPS = 1, /**< Bluetooth and PPS. */
     OB_TIME_SYNC_MODE_USB_PPS = 2, /**< USB and PPS. */
     OB_TIME_SYNC_MODE_TSF     = 3, /**< Timing Synchronization Function. */
 } OBTimeSyncMode, ob_time_sync_mode;
@@ -160,12 +160,12 @@ dataAcquisitionDevice->setBoolProperty(OB_PROP_MASTER_DEVICE_NOTIFY_SLAVE_UPGRAD
 
 ## Audio Playback
 
-Plays a WAV file through the Ego device speaker. The WAV file must be PCM, mono, 16-bit little-endian, and sampled at 16000 Hz. The call blocks until playback finishes or stopAudioPlayback() is called from another thread. The playback volume is expressed in dB, and its valid range depends on the device model and firmware version.
+Plays a custom WAV file through the Ego device speaker. The custom WAV file must be PCM, mono, 16-bit little-endian, and sampled at 16000 Hz. The call blocks until playback finishes or stopAudioPlayback() is called from another thread. The playback volume is expressed in dB, and its valid range depends on the device model and firmware version.
 
 ```c++
 // Set the playback volume in dB
 dataAcquisitionDevice->setAudioPlaybackVolume(80);
-// Play a WAV file
+// Play a custom WAV file
 dataAcquisitionDevice->playAudioFile("/path/to/prompt.wav");
 // Stop playback from another thread
 dataAcquisitionDevice->stopAudioPlayback();
@@ -173,7 +173,7 @@ dataAcquisitionDevice->stopAudioPlayback();
 
 ## Audio Recording Switch
 
-Sets or reads the audio recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is `false`, the host application must omit audio from its local recording.
+Sets or reads the audio recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is false, neither the host application's local recording nor the device's SD card recording includes audio.
 
 ```c++
 // Enable audio recording
@@ -184,7 +184,7 @@ bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 
 ## Depth Recording Switch
 
-Sets or reads the depth recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is `false`, the host application must omit depth frames from its local recording.
+Sets or reads the depth recording switch for device firmware and host-side recording. Configure it before recording starts. When the switch is false, neither the host application's local recording nor the device's SD card recording includes depth frames.
 
 ```c++
 // Enable depth recording
@@ -232,7 +232,7 @@ auto destination = dataAcquisitionDevice->getIntProperty(OB_PROP_RECORDING_DESTI
 
 ## Recording Action
 
-Executes an action for the selected recording destination. 0 stops and 1 starts; the property is write-only. For the SD card destination this starts or stops recording on the device; for the host destination it plays the device "start recording" or "stop recording" voice prompt. Set the recording destination before setting this property. Starting device-side recording is rejected when the destination is the SD card and a stereo EGO device is in 60 fps preview.
+Executes an action for the selected recording destination. 0 stops and 1 starts; the property is write-only. For the SD card destination this starts or stops recording on the device; for the host destination it plays the device "start recording" or "stop recording" voice prompt. Set the recording destination before setting this property. 
 
 ```c++
 // Start recording
@@ -252,7 +252,7 @@ auto format = dataAcquisitionDevice->getIntProperty(OB_PROP_FW_RECORDING_FORMAT_
 
 ## Firmware Recording Split Duration
 
-Sets or reads the firmware-side recording file split duration in minutes. The property is readable and writable.
+Sets or reads the firmware-side recording file split duration in minutes. The property is readable and writable. The setting time range is 1-60 minutes.
 
 ```c++
 // Set the split duration to 5 minutes
@@ -278,7 +278,7 @@ Sets or reads the file name used for firmware SD card recordings. The file name 
 
 ```c++
 // Set the recording file name
-dataAcquisitionDevice->setFwRecordingFileName("session_001.mp4");
+dataAcquisitionDevice->setFwRecordingFileName("session_001");
 // Read the recording file name
 auto fileName = dataAcquisitionDevice->getFwRecordingFileName();
 ```
@@ -322,7 +322,7 @@ auto currentKey = dataAcquisitionDevice->getSDCardRecordingEncryptionPublicKey()
 
 ## Button Recording Directory
 
-Sets or reads whether button-triggered recordings use the configured recording directory. When enabled, the button uses the same effective directory as firmware recordings; if no custom directory is configured, the device default is used.
+Sets or reads whether button-triggered recordings use the configured recording directory. When enabled, button recordings and recordings triggered by the host software use the same effective directory; if no custom directory is configured, the device default directory is used. When disabled, button-triggered recordings always use the device-side default recording directory.
 
 ```c++
 // Use the configured directory for button recordings
@@ -614,13 +614,13 @@ dataAcquisitionDevice->startFirmwareLogExport(callback);
 dataAcquisitionDevice->stopFirmwareLogExport();
 ```
 
-## Direction Key Callback
+## Key Event Callback
 
-Sets a callback to receive HID direction-key events from the device. Passing a null callback or calling clear unsubscribes.
+Sets a callback to receive key events reported by the device. Passing a null callback or calling clear unsubscribes.
 
 ```c++
 /**
- * @brief HID direction key type reported by the device.
+ * @brief Key event type reported by the device.
  */
 typedef enum {
     OB_DIRECTION_KEY_NONE    = 0,
@@ -637,7 +637,7 @@ typedef enum {
 } OBDirectionKey, ob_direction_key;
 
 /**
- * @brief HID direction key press status.
+ * @brief Key press status.
  */
 typedef enum {
     OB_DIRECTION_KEY_STATUS_NONE = 0,
@@ -647,16 +647,16 @@ typedef enum {
 } OBDirectionKeyStatus, ob_direction_key_status;
 
 /**
- * @brief Direction key event information reported by the device.
+ * @brief Key event information reported by the device.
  */
 typedef struct {
     OBDirectionKey       key;
     OBDirectionKeyStatus status;
 } OBDirectionKeyInfomation, ob_direction_key_infomation;
 
-// Set the direction key callback
+// Set the key event callback
 dataAcquisitionDevice->setDirectionKeyCallback([](const OBDirectionKeyInfomation &info) {
-    // Handle the direction key event
+    // Handle the key event
 });
 
 // Unsubscribe
@@ -665,11 +665,11 @@ dataAcquisitionDevice->clearDirectionKeyCallback();
 
 ## Battery Info Callback
 
-Sets a callback to receive HID battery reports from the device. Passing a null callback or calling clear unsubscribes.
+Sets a callback to receive battery reports from the device. Passing a null callback or calling clear unsubscribes.
 
 ```c++
 /**
- * @brief Battery information reported through HID.
+ * @brief Battery information.
  */
 typedef struct {
     uint32_t capacity;      /**< Battery capacity reported by firmware. */
@@ -690,11 +690,11 @@ dataAcquisitionDevice->clearBatteryInfoCallback();
 
 ## Ego State
 
-Sets a callback to receive Ego HID state reports, or reads the current state directly. The state content depends on the device model and firmware.
+Sets a callback to receive Ego state reports, or reads the current state directly. The state content depends on the device model and firmware.
 
 ```c++
 /**
- * @brief Ego device work state reported through HID.
+ * @brief Ego device work state.
  */
 typedef enum {
     OB_EGO_WORK_STATE_BOOTING          = 0,  /**< Device is booting. */
@@ -711,7 +711,7 @@ typedef enum {
 } OBEgoWorkState, ob_ego_work_state;
 
 /**
- * @brief Ego device state flags reported through HID. Multiple flags can be set at the same time.
+ * @brief Ego device state flags. Multiple flags can be set at the same time.
  */
 typedef enum {
     OB_EGO_STATE_NONE             = 0,       /**< No state flag is set. */
@@ -725,7 +725,7 @@ typedef enum {
 } OBEgoStateFlag, ob_ego_state_flag;
 
 /**
- * @brief Ego device error flags reported through HID. Multiple flags can be set at the same time.
+ * @brief Ego device error flags. Multiple flags can be set at the same time.
  */
 typedef enum {
     OB_EGO_ERROR_NONE                 = 0,          /**< No error flag is set. */
@@ -755,7 +755,7 @@ typedef enum {
 } OBEgoErrorFlag, ob_ego_error_flag;
 
 /**
- * @brief Ego device state information reported through HID.
+ * @brief Ego device state information.
  */
 typedef struct {
     uint32_t       protocol_version;   /**< Protocol version. */

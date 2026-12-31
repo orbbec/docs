@@ -48,7 +48,7 @@ dataAcquisitionDevice->syncDeviceExternalTime(externalTimeUs);
 
 ## 时间同步模式
 
-设置或获取设备的时间同步模式。可选模式为 BLE PPS、USB PPS 和 TSF。
+设置或获取设备的时间同步模式。可选模式为 BLE+PPS、USB+PPS 和 TSF。
 
 ```c++
 // 时间同步模式定义如下。
@@ -56,7 +56,7 @@ dataAcquisitionDevice->syncDeviceExternalTime(externalTimeUs);
  * @brief 设备时间同步源。
  */
 typedef enum {
-    OB_TIME_SYNC_MODE_BLE_PPS = 1, /**< 蓝牙低功耗与 PPS。 */
+    OB_TIME_SYNC_MODE_BLE_PPS = 1, /**< 蓝牙与 PPS。 */
     OB_TIME_SYNC_MODE_USB_PPS = 2, /**< USB 与 PPS。 */
     OB_TIME_SYNC_MODE_TSF     = 3, /**< 时间同步功能。 */
 } OBTimeSyncMode, ob_time_sync_mode;
@@ -160,12 +160,12 @@ dataAcquisitionDevice->setBoolProperty(OB_PROP_MASTER_DEVICE_NOTIFY_SLAVE_UPGRAD
 
 ## 音频播放
 
-通过设备扬声器播放 WAV 文件。WAV 文件需为 PCM、单声道、16-bit 小端、16000 Hz。播放调用会阻塞至播放完成，也可从其他线程调用停止接口结束播放。播放音量单位为 dB，有效范围与设备型号和固件版本相关。
+通过设备扬声器播放自定义 WAV 文件。自定义 WAV 文件需为 PCM、单声道、16-bit 小端、16000 Hz。播放调用会阻塞至播放完成，也可从其他线程调用停止接口结束播放。播放音量单位为 dB，有效范围与设备型号和固件版本相关。
 
 ```c++
 // 设置播放音量，单位为 dB。
 dataAcquisitionDevice->setAudioPlaybackVolume(80);
-// 播放 WAV 文件。
+// 播放自定义 WAV 文件。
 dataAcquisitionDevice->playAudioFile("/path/to/prompt.wav");
 // 从其他线程调用以停止播放。
 dataAcquisitionDevice->stopAudioPlayback();
@@ -173,7 +173,7 @@ dataAcquisitionDevice->stopAudioPlayback();
 
 ## 音频录制开关
 
-设置或获取设备固件录制与主机侧录制的音频开关。需在录制开始前配置。开关为 `false` 时，主机应用在本地录制中不包含音频。
+设置或获取设备固件录制与主机侧录制的音频开关。需在录制开始前配置。开关为 `false` 时，主机应用或者设备端SD卡中录制不包含音频文件。
 
 ```c++
 // 开启音频录制。
@@ -184,7 +184,7 @@ bool enabled = dataAcquisitionDevice->isFwRecordingAudioEnabled();
 
 ## 深度录制开关
 
-设置或获取设备固件录制与主机侧录制的深度开关。需在录制开始前配置。开关为 `false` 时，主机应用在本地录制中不包含深度帧。
+设置或获取设备固件录制与主机侧录制的深度开关。需在录制开始前配置。开关为 `false` 时，主机应用或者设备端SD卡中录制不包含深度帧。
 
 ```c++
 // 开启深度录制。
@@ -232,7 +232,7 @@ auto destination = dataAcquisitionDevice->getIntProperty(OB_PROP_RECORDING_DESTI
 
 ## 录制动作
 
-对已选定的录制目标执行动作。0 为停止，1 为启动；该属性只写。目标为 SD 卡时启动或停止设备端录制；目标为主机时播放设备“开始录制”或“停止录制”语音提示。设置本属性前必须先设置录制目标。当目标为 SD 卡且立体 EGO 设备处于 60 fps 预览状态时，无法启动设备端录制。
+对已选定的录制目标执行动作。0 为停止，1 为启动；该属性只写。目标为 SD 卡时启动或停止设备端录制；目标为主机时播放设备“开始录制”或“停止录制”语音提示。设置本属性前必须先设置录制目标。
 
 ```c++
 // 启动录制。
@@ -252,7 +252,7 @@ auto format = dataAcquisitionDevice->getIntProperty(OB_PROP_FW_RECORDING_FORMAT_
 
 ## 固件录制分片时长
 
-设置或获取固件侧录制文件的分片时长，单位为分钟。该属性可读可写。
+设置或获取固件侧录制文件的分片时长，单位为分钟。该属性可读可写。设置时间范围为1-60分钟。
 
 ```c++
 // 设置分片时长为 5 分钟。
@@ -278,7 +278,7 @@ auto directory = dataAcquisitionDevice->getFwRecordingDirectory();
 
 ```c++
 // 设置录制文件名。
-dataAcquisitionDevice->setFwRecordingFileName("session_001.mp4");
+dataAcquisitionDevice->setFwRecordingFileName("session_001");
 // 获取录制文件名。
 auto fileName = dataAcquisitionDevice->getFwRecordingFileName();
 ```
@@ -322,7 +322,7 @@ auto currentKey = dataAcquisitionDevice->getSDCardRecordingEncryptionPublicKey()
 
 ## 按键录制目录
 
-设置或获取按键触发录制时是否使用已配置的录制目录。开启后，按键录制与固件录制使用同一有效目录；未配置自定义目录时使用设备默认目录。
+设置或获取按键触发录制时是否使用已配置的录制目录。开启后，按键录制和上位机软件触发录制使用同一有效目录；未配置自定义目录时使用设备默认目录。关闭后按键触发录制始终使用设备端默认录制目录。
 
 ```c++
 // 开启按键录制使用已配置目录。
@@ -614,13 +614,13 @@ dataAcquisitionDevice->startFirmwareLogExport(callback);
 dataAcquisitionDevice->stopFirmwareLogExport();
 ```
 
-## 方向键回调
+## 按键事件回调
 
-注册方向键事件回调，接收设备 HID 方向键上报。取消订阅有两种方式：传入空回调，或调用清除接口。
+注册按键事件回调，接收设备按键事件上报。取消订阅有两种方式：传入空回调，或调用清除接口。
 
 ```c++
 /**
- * @brief 设备上报的 HID 方向键类型。
+ * @brief 设备上报的按键事件类型。
  */
 typedef enum {
     OB_DIRECTION_KEY_NONE    = 0,  /**< 无。 */
@@ -637,7 +637,7 @@ typedef enum {
 } OBDirectionKey, ob_direction_key;
 
 /**
- * @brief HID 方向键按压状态。
+ * @brief 按键按压状态。
  */
 typedef enum {
     OB_DIRECTION_KEY_STATUS_NONE = 0,     /**< 无。 */
@@ -647,16 +647,16 @@ typedef enum {
 } OBDirectionKeyStatus, ob_direction_key_status;
 
 /**
- * @brief 设备上报的方向键事件信息。
+ * @brief 设备上报的按键事件信息。
  */
 typedef struct {
     OBDirectionKey       key;
     OBDirectionKeyStatus status;
 } OBDirectionKeyInfomation, ob_direction_key_infomation;
 
-// 设置方向键回调。
+// 设置按键事件回调。
 dataAcquisitionDevice->setDirectionKeyCallback([](const OBDirectionKeyInfomation &info) {
-    // 处理方向键事件。
+    // 处理按键事件。
 });
 
 // 取消订阅。
@@ -665,11 +665,11 @@ dataAcquisitionDevice->clearDirectionKeyCallback();
 
 ## 电池信息回调
 
-注册电池信息回调，接收设备 HID 电池状态上报。取消订阅有两种方式：传入空回调，或调用清除接口。
+注册电池信息回调，接收设备电池状态上报。取消订阅有两种方式：传入空回调，或调用清除接口。
 
 ```c++
 /**
- * @brief 通过 HID 上报的电池信息。
+ * @brief 电池信息。
  */
 typedef struct {
     uint32_t capacity;      /**< 固件上报的电池容量。 */
@@ -690,11 +690,11 @@ dataAcquisitionDevice->clearBatteryInfoCallback();
 
 ## EGO 状态
 
-注册 EGO 状态回调以接收 HID 状态上报，也可以直接获取当前状态。状态内容由设备型号和固件决定。
+注册 EGO 状态回调以接收状态上报，也可以直接获取当前状态。状态内容由设备型号和固件决定。
 
 ```c++
 /**
- * @brief 通过 HID 上报的 EGO 设备工作状态。
+ * @brief EGO 设备工作状态。
  */
 typedef enum {
     OB_EGO_WORK_STATE_BOOTING          = 0,  /**< 设备启动中。 */
@@ -711,7 +711,7 @@ typedef enum {
 } OBEgoWorkState, ob_ego_work_state;
 
 /**
- * @brief 通过 HID 上报的 EGO 设备状态标志，可同时置位多个标志。
+ * @brief EGO 设备状态标志，可同时置位多个标志。
  */
 typedef enum {
     OB_EGO_STATE_NONE             = 0,       /**< 未置位状态标志。 */
@@ -725,7 +725,7 @@ typedef enum {
 } OBEgoStateFlag, ob_ego_state_flag;
 
 /**
- * @brief 通过 HID 上报的 EGO 设备错误标志，可同时置位多个标志。
+ * @brief EGO 设备错误标志，可同时置位多个标志。
  */
 typedef enum {
     OB_EGO_ERROR_NONE                 = 0,          /**< 未置位错误标志。 */
@@ -755,7 +755,7 @@ typedef enum {
 } OBEgoErrorFlag, ob_ego_error_flag;
 
 /**
- * @brief 通过 HID 上报的 EGO 设备状态信息。
+ * @brief EGO 设备状态信息。
  */
 typedef struct {
     uint32_t       protocol_version;   /**< 协议版本。 */
